@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stem2YamahaSX Studio — PSR-SX700</title>
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-blue-900/50 pb-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">
+          Stem2YamahaSX <span class="text-cyan-400">Studio</span>
+        </h1>
+        <p class="text-sm text-slate-400">
+          Apple Silicon MPS 6-Stem Separation &rarr; Custom YEM Drum Kit + 15-Slot PSR-SX700 Style MIDI
+        </p>
+      </div>
+      <div id="deviceBadge"
+        class="px-3 py-1 rounded-full text-xs font-medium bg-slate-900 border border-blue-800/60 text-cyan-400">
+        Detecting compute device...
+      </div>
+    </header>
+
+    <!-- Stage 1 & 2 Ingestion Panel -->
+    <section class="bg-slate-900/90 border border-blue-900/50 rounded-xl p-5 space-y-4 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-semibold text-cyan-400">1. Theme Tracks &amp; Stem Import</h2>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <button type="button" id="modeFullBtn" class="px-3 py-1 rounded bg-blue-600 text-white font-medium">Full Mixes (Demucs 6-Stem)</button>
+          <button type="button" id="modeStemBtn" class="px-3 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">Pre-Separated Stems (Full Song)</button>
+          <button type="button" id="modeManualBtn" class="px-3 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">Manual GarageBand Slots (15 Slots)</button>
+        </div>
+      </div>
+
+      <div id="intelBanner" class="hidden rounded-lg bg-slate-950/90 border border-amber-700/50 px-3 py-2 text-xs text-amber-300">
+        Intel macOS (<span id="archLabel">x86_64</span>) detected — <span class="font-semibold">Full-Mix 6-Stem Demucs Separation (MPS)</span> is disabled and greyed out. Use <span class="text-cyan-400 font-semibold">Pre-Separated Stems (Full Song)</span> or <span class="text-cyan-400 font-semibold">Manual GarageBand Slots</span>.
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Target BPM (0=Auto)</label>
+          <input id="overrideBpm" type="number" step="0.1" value="0"
+            class="w-full bg-slate-950 border border-blue-900/50 rounded px-2.5 py-1.5 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Key of Song</label>
+          <select id="songKey"
+            class="w-full bg-slate-950 border border-blue-900/50 rounded px-2.5 py-1.5 text-sm text-white">
+            <option value="Auto" selected>Auto-Detect Key</option>
+            <option value="C Minor">C Minor</option>
+            <option value="C# Minor">C# Minor</option>
+            <option value="D Minor">D Minor</option>
+            <option value="Eb Minor">Eb Minor</option>
+            <option value="E Minor">E Minor</option>
+            <option value="F Minor">F Minor</option>
+            <option value="F# Minor">F# Minor</option>
+            <option value="G Minor">G Minor</option>
+            <option value="G# Minor">G# Minor</option>
+            <option value="A Minor">A Minor</option>
+            <option value="Bb Minor">Bb Minor</option>
+            <option value="B Minor">B Minor</option>
+            <option value="C Major">C Major</option>
+            <option value="Db Major">Db Major</option>
+            <option value="D Major">D Major</option>
+            <option value="Eb Major">Eb Major</option>
+            <option value="E Major">E Major</option>
+            <option value="F Major">F Major</option>
+            <option value="F# Major">F# Major</option>
+            <option value="G Major">G Major</option>
+            <option value="Ab Major">Ab Major</option>
+            <option value="A Major">A Major</option>
+            <option value="Bb Major">Bb Major</option>
+            <option value="B Major">B Major</option>
+          </select>
+        </div>
+        <div id="mainBarsWrap">
+          <label class="block text-xs text-slate-400 mb-1">Main Groove Bars</label>
+          <select id="mainBars" class="w-full bg-slate-950 border border-blue-900/50 rounded px-2.5 py-1.5 text-sm text-white">
+            <option value="2">2 Bars</option>
+            <option value="4" selected>4 Bars</option>
+            <option value="8">8 Bars</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Mode 1: Full Mixes -->
+      <div id="fullMixInputs" class="p-3 rounded-lg bg-slate-950/70 border border-blue-900/40">
+        <label class="block text-xs font-medium text-slate-300 mb-1">Primary + Secondary Theme Tracks (.mp3 / .wav) <span class="text-[11px] text-cyan-400">(Apple Silicon MPS Only)</span></label>
+        <input id="trackFiles" type="file" multiple accept=".mp3,.wav,.flac,.m4a" class="block w-full text-xs text-slate-300" />
+        <p class="text-[11px] text-slate-500 mt-1">First track sets target BPM &amp; root key; secondary tracks auto-stretch to match.</p>
+      </div>
+
+      <!-- Mode 2: Pre-Separated Stems (Full Song) -->
+      <div id="preStemInputs" class="hidden space-y-3">
+        <div class="p-3 rounded-lg bg-slate-950/70 border border-blue-900/40">
+          <label class="block text-xs font-medium text-cyan-400 mb-1">Quick Drop: Select All 6 Stems at Once (Auto-Detected by Filename)</label>
+          <input id="bulkStems" type="file" multiple accept=".wav,.mp3" class="block w-full text-xs text-slate-300" />
+          <p id="bulkStemsStatus" class="text-[11px] text-slate-400 mt-1">Or pick individual stems below:</p>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div class="p-2.5 rounded bg-slate-950/70 border border-blue-900/40">
+            <label class="block text-xs text-cyan-400 mb-1">Drums Stem (Required)</label>
+            <input id="stemDrums" type="file" accept=".wav,.mp3" class="w-full text-xs text-slate-300" />
+          </div>
+          <div class="p-2.5 rounded bg-slate-950/70 border border-blue-900/40">
+            <label class="block text-xs text-slate-300 mb-1">Bass Stem</label>
+            <input id="stemBass" type="file" accept=".wav,.mp3" class="w-full text-xs text-slate-300" />
+          </div>
+          <div class="p-2.5 rounded bg-slate-950/70 border border-blue-900/40">
+            <label class="block text-xs text-slate-300 mb-1">Guitar Stem (Chd1)</label>
+            <input id="stemGuitar" type="file" accept=".wav,.mp3" class="w-full text-xs text-slate-300" />
+          </div>
+          <div class="p-2.5 rounded bg-slate-950/70 border border-blue-900/40">
+            <label class="block text-xs text-slate-300 mb-1">Piano Stem (Chd2)</label>
+            <input id="stemPiano" type="file" accept=".wav,.mp3" class="w-full text-xs text-slate-300" />
+          </div>
+          <div class="p-2.5 rounded bg-slate-950/70 border border-blue-900/40">
+            <label class="block text-xs text-slate-300 mb-1">Other Stem (Pad/Phr1)</label>
+            <input id="stemOther" type="file" accept=".wav,.mp3" class="w-full text-xs text-slate-300" />
+          </div>
+          <div class="p-2.5 rounded bg-slate-950/70 border border-blue-900/40">
+            <label class="block text-xs text-slate-300 mb-1">Vocals Stem (Optional — Excluded from Style)</label>
+            <input id="stemVocals" type="file" accept=".wav,.mp3" class="w-full text-xs text-slate-300" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 3: Manual GarageBand Slots (15 Slots) -->
+      <div id="manualSlotInputs" class="hidden space-y-2">
+        <p class="text-xs text-slate-400">Each section has its own dedicated row. Pick up to 6 stems at once (or individually), set bar counts (0 = auto), and optionally set Semitones per melodic stem (blank = auto-detect key to C).</p>
+        <div id="manualSlots" class="grid grid-cols-1 gap-3"></div>
+      </div>
+
+      <!-- Drum Kit & Quantize Params -->
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-3 pt-2 border-t border-blue-900/40">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Drum Clusters: <span id="clustersVal"
+              class="text-cyan-400">12</span></label>
+          <input id="nClusters" type="range" min="4" max="36" value="12" class="w-full accent-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Clustering</label>
+          <select id="clusterMethod"
+            class="w-full bg-slate-950 border border-blue-900/50 rounded px-2 py-1 text-xs text-white">
+            <option value="Agglomerative">Agglomerative</option>
+            <option value="K-Means">K-Means</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Quantize Grid</label>
+          <select id="quantizeGrid"
+            class="w-full bg-slate-950 border border-blue-900/50 rounded px-2 py-1 text-xs text-white">
+            <option value="1/16" selected>1/16</option>
+            <option value="1/32">1/32</option>
+            <option value="Off">Off</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Max Decay: <span id="maxDecayVal"
+              class="text-cyan-400">500</span>ms</label>
+          <input id="maxDecayMs" type="range" min="150" max="1200" step="25" value="500"
+            class="w-full accent-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Tail Release: <span id="tailRelVal"
+              class="text-cyan-400">250</span>ms</label>
+          <input id="tailReleaseMs" type="range" min="50" max="600" step="10" value="250"
+            class="w-full accent-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Decay Curve</label>
+          <select id="decayCurve"
+            class="w-full bg-slate-950 border border-blue-900/50 rounded px-2 py-1 text-xs text-white">
+            <option value="Cosine" selected>Cosine</option>
+            <option value="Exponential">Exponential</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-4 pt-2">
+        <button id="runBtn" type="button"
+          class="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow transition">
+          Analyze, Separate &amp; Build Style
+        </button>
+        <div id="progressWrap" class="hidden flex-1 min-w-[240px]">
+          <div class="flex justify-between text-xs text-cyan-400 mb-1">
+            <span id="progressMsg">Working...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-blue-900/50">
+            <div id="progressBar" class="h-full bg-blue-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workspace Tabs (Shown when session is ready) -->
+    <section id="workspace" class="hidden space-y-4">
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-blue-900/50 rounded-xl px-4 py-3">
+        <div class="flex flex-wrap gap-2" id="tabBar">
+          <button data-tab="kit"
+            class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white">One-Shot Drum
+            Kit</button>
+          <button data-tab="Intro"
+            class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Intros</button>
+          <button data-tab="Main"
+            class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Main
+            Variations</button>
+          <button data-tab="Fill"
+            class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Fill-Ins</button>
+          <button data-tab="Ending"
+            class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Endings</button>
+          <button data-tab="export"
+            class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">15-Slot
+            Export &amp; Bar Map</button>
+        </div>
+        <div id="sessionMeta" class="text-xs text-cyan-400 font-medium"></div>
+      </div>
+
+      <!-- Tab: Drum Kit -->
+      <div id="tab-kit" class="tab-panel bg-slate-900/90 border border-blue-900/50 rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-semibold text-white">Extracted YEM One-Shot Drum Kit</h3>
+            <p class="text-xs text-slate-400">16-bit / 44.1 kHz PCM WAVs normalized to -0.3 dBFS. Tweak decay and click
+              Re-render without re-running Demucs.</p>
+          </div>
+          <button id="rerenderBtn" type="button"
+            class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">
+            Re-render Decay &amp; Preview
+          </button>
+        </div>
+        <div id="mainPreviewsWrap" class="space-y-2 pt-2 border-t border-blue-900/40">
+          <h4 class="text-xs font-semibold text-cyan-400">Main A–D Reconstructed Beat Previews (Extracted Kit + Instruments)</h4>
+          <div id="mainPreviewsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+        <div id="kitGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Tab: Candidates (shared container rendered dynamically) -->
+      <div id="tab-candidates" class="tab-panel hidden space-y-4">
+        <div
+          class="bg-slate-900/90 border border-blue-900/50 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-slate-400 font-medium">Audition Channel Strip (Active):</span>
+            <div id="channelStrip" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="text-xs text-cyan-400">
+            Audition both the <span class="font-semibold">Original Music Extract</span> &amp; <span
+              class="font-semibold">MIDI Replica</span> on each card
+          </div>
+        </div>
+        <div id="candidateGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Tab: 15-Slot Export -->
+      <div id="tab-export" class="tab-panel hidden bg-slate-900/90 border border-blue-900/50 rounded-xl p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-semibold text-white">15-Slot Yamaha PSR-SX700 Style Assignment</h3>
+            <p class="text-xs text-slate-400">Assign any candidate to each official slot, then export the sequential
+              Format 1 MIDI &amp; Bar Map.</p>
+          </div>
+          <button id="exportBtn" type="button"
+            class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">
+            Update &amp; Export Master MIDI
+          </button>
+        </div>
+
+        <div id="slotMatrix" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+        <div class="flex flex-wrap gap-3 pt-2 border-t border-blue-900/40" id="downloadLinks"></div>
+
+        <!-- Yamaha-Style MIDI Event List Editor (per section & instrument) -->
+        <div class="bg-slate-950/80 border border-blue-900/50 rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-semibold text-cyan-400">Yamaha Style Event List Editor</h4>
+              <p class="text-[11px] text-slate-400">Use <span class="text-slate-200 font-semibold">▲ / ▼</span> (or Arrow keys) to step through notes and hear each hit/note live, or play the full beat / solo channel.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="notePrevBtn" type="button" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-blue-900/50 text-xs text-cyan-400 font-semibold" title="Previous Note (Up Arrow)">▲ Prev</button>
+              <button id="noteNextBtn" type="button" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-blue-900/50 text-xs text-cyan-400 font-semibold" title="Next Note (Down Arrow)">▼ Next</button>
+              <button id="notePlayBeatBtn" type="button" class="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">▶ Play Beat</button>
+              <button id="notePlaySoloBtn" type="button" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-blue-900/50 text-xs text-cyan-400">▶ Solo Ch</button>
+              <button id="noteStopBtn" type="button" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-blue-900/50 text-xs text-slate-300">■ Stop</button>
+              <button id="noteCleanQuietBtn" type="button" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-blue-900/50 text-xs text-amber-300">Remove Quiet (&lt;85)</button>
+              <button id="noteSaveBtn" type="button" class="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">Save &amp; Rebuild MIDI</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Section / Slot</label>
+              <select id="noteEditorSlot" class="bg-slate-900 border border-blue-900/50 rounded px-2.5 py-1 text-xs text-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Instrument / Channel</label>
+              <select id="noteEditorChannel" class="bg-slate-900 border border-blue-900/50 rounded px-2.5 py-1 text-xs text-white">
+                <option value="9">Drums (Ch 10 / Rhy2)</option>
+                <option value="10">Bass (Ch 11)</option>
+                <option value="11">Guitar / Chd1 (Ch 12)</option>
+                <option value="12">Piano / Chd2 (Ch 13)</option>
+                <option value="13">Pad (Ch 14)</option>
+                <option value="14">Phrase 1 (Ch 15)</option>
+              </select>
+            </div>
+            <audio id="noteEditorAudio" controls class="h-8 hidden flex-1"></audio>
+          </div>
+          <div class="grid grid-cols-12 gap-2 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 border-b border-blue-900/40">
+            <div class="col-span-3">Bar : Beat : Tick</div>
+            <div class="col-span-4">Note / Drum Key</div>
+            <div class="col-span-2">Beat</div>
+            <div class="col-span-1">Vel</div>
+            <div class="col-span-2">Hear / Del</div>
+          </div>
+          <div id="noteEditorList" tabindex="0" class="space-y-1 max-h-72 overflow-x-auto outline-none"></div>
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-blue-900/40 text-xs">
+            <span class="text-slate-400">Add Note:</span>
+            <input id="addNoteBeat" type="number" step="0.25" min="0" value="0" class="w-20 bg-slate-900 border border-blue-900/50 rounded px-2 py-1 text-xs text-white" title="Beat (0 = Bar 1 Beat 1)" />
+            <input id="addNotePitch" type="number" min="0" max="127" value="36" class="w-20 bg-slate-900 border border-blue-900/50 rounded px-2 py-1 text-xs text-white" title="MIDI Note" />
+            <input id="addNoteVel" type="number" min="1" max="127" value="100" class="w-20 bg-slate-900 border border-blue-900/50 rounded px-2 py-1 text-xs text-white" title="Velocity" />
+            <button id="addNoteBtn" type="button" class="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-blue-900/50 text-cyan-400">+ Add Note</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div>
+            <h4 class="text-xs font-semibold text-cyan-400 mb-1">MIDI_to_Style_Bar_Map.txt</h4>
+            <pre id="barMapPreview"
+              class="bg-slate-950 border border-blue-900/50 rounded-lg p-3 text-[11px] text-slate-300 overflow-x-auto max-h-72"></pre>
+          </div>
+          <div>
+            <h4 class="text-xs font-semibold text-cyan-400 mb-1">YEM_mapping_guide.txt</h4>
+            <pre id="yemGuidePreview"
+              class="bg-slate-950 border border-blue-900/50 rounded-lg p-3 text-[11px] text-slate-300 overflow-x-auto max-h-72"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+
+</html>
